@@ -467,6 +467,7 @@
         if (m.newTab === true) followLink(`${location.origin}${location.pathname}${location.search}${url.hash}`, true);
         return;
       }
+      if (session?.outsideLinks === false) return tellBlocked("link");
       const now = performance.now();
       if (now - lastOpened < 50) return;
       lastOpened = now;

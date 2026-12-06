@@ -91,12 +91,23 @@
     function fragmentIsState(fragment) {
       const metas = document.querySelectorAll('meta[name="open-artifacts:fragment" i]');
       if (metas[metas.length - 1]?.getAttribute("content")?.trim().toLowerCase() !== "no-jump") return false;
-      let id = fragment;
+      return fragmentIds(fragment).every((id) => document.getElementById(id) === null && document.getElementsByName(id).length === 0);
+    }
+    function fragmentIds(fragment) {
       try {
-        id = decodeURIComponent(fragment);
+        const decoded = decodeURIComponent(fragment);
+        return decoded === fragment ? [fragment] : [fragment, decoded];
       } catch {
+        return [fragment];
       }
-      return document.getElementById(id) === null && document.getElementsByName(id).length === 0;
+    }
+    function fragmentTarget() {
+      if (!hasFragment() || location.hash.length > 129) return null;
+      for (const id of fragmentIds(location.hash.slice(1))) {
+        const el = document.getElementById(id);
+        if (el) return el;
+      }
+      return null;
     }
     function scrollWindowTo(top) {
       try {
@@ -322,7 +333,7 @@
       const offset = (el) => [Math.round(el.scrollTop), Math.round(el.scrollLeft)];
       const scrolled = [...document.querySelectorAll("[id]")].filter((el) => el.id.length <= 128 && offset(el).some(Boolean) && !isWindowScroller(el));
       if (scrolled.length) state.boxes = scrolled.slice(0, MAX_BOXES).map((el) => [el.id, ...offset(el)]);
-      const target = hasFragment() && location.hash.length <= 129 ? document.getElementById(decodeURIComponent(location.hash.slice(1))) : null;
+      const target = fragmentTarget();
       const above = [];
       let up = target?.parentElement ?? null;
       for (let steps = 1; up && steps <= MAX_UP && above.length < MAX_BOXES; up = up.parentElement, steps++) {
@@ -367,7 +378,7 @@
     function restoreBoxes(state, done, force) {
       let all = true;
       const wanted = (state.boxes ?? []).map(([id, top, left]) => [document.getElementById(id), top, left]);
-      const target = hasFragment() ? document.getElementById(decodeURIComponent(location.hash.slice(1))) : null;
+      const target = fragmentTarget();
       for (const [steps, tag, top, left] of state.above ?? []) {
         let up = target;
         for (let i = 0; up && i < Math.min(steps, MAX_UP); i++) up = up.parentElement;
